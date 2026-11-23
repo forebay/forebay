@@ -935,9 +935,9 @@ describe("pluginsInstall for the plugin manager", () => {
 });
 
 describe("pluginsInstall when the marketplace catalog is unreachable", () => {
-  it("still recognizes an already-deployed manager as the manager, via its manifest", async () => {
-    mkdirSync(join(forebayDir, "plugin"), { recursive: true });
-    writeFileSync(join(forebayDir, "plugin", "plugin-updater.json"), JSON.stringify({ id: "plugin-updater", api: 1, entry: "dist/index.js", capabilities: ["plugin-management"] }));
+  it("still recognizes an already-cloned manager as the manager, via its manifest", async () => {
+    mkdirSync(join(forebayDir, "repos", "plugin-updater"), { recursive: true });
+    writeFileSync(join(forebayDir, "repos", "plugin-updater", "plugin.json"), JSON.stringify({ id: "plugin-updater", capabilities: { provides: ["plugin-management"] } }));
     repoProvidingCapabilityMock.current = async () => { throw new Error("catalog unreachable"); };
 
     const ensureUpdater = vi.fn(async () => ({ ok: true, data: undefined }));

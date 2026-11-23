@@ -84,7 +84,7 @@ export function configSchemas(homeId: string, deps: ConfigSchemasDeps = {}): Pro
     const resolved = new Set<string>();
     // What each plugin declares it provides, so a surface with a screen for a capability finds the
     // plugin behind it without knowing its name.
-    const declaredBy = new Map(manifests.map((plugin) => [plugin.id, plugin.capabilities]));
+    const declaredBy = new Map(manifests.map((plugin) => [plugin.id, plugin.providedCapabilities]));
 
     for (const { pluginId, implementation } of capabilities) {
       if (resolved.has(pluginId)) continue;
@@ -117,7 +117,7 @@ export function configSchemas(homeId: string, deps: ConfigSchemasDeps = {}): Pro
     // already separated rather than reimplementing core's rule in the browser.
     return schemas.map((schema) => ({
       ...schema,
-      capabilities: declaredBy.get(schema.plugin) ?? [],
+      providedCapabilities: declaredBy.get(schema.plugin) ?? [],
       layout: resolveLayout(schema.plugin, schema),
     }));
   });

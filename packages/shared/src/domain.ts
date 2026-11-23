@@ -370,7 +370,7 @@ export type PluginConfigSchema = {
   layout?: PluginLayout;
   // What this plugin declares it provides in this home. A surface with a screen for a
   // capability finds the plugin behind it here, rather than by knowing its name.
-  capabilities?: string[];
+  providedCapabilities?: string[];
 };
 // One thing a plugin left behind in a home, relative to that home. `declared` marks a path
 // the plugin named itself rather than one core's naming found.

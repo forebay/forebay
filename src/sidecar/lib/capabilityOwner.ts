@@ -9,8 +9,8 @@ import { pluginDir, reposDir } from "./storagePaths.js";
 export interface DeployedManifest {
   /** The manifest id, which is also the bundle and sidecar basename. */
   id: string;
-  /** Capability ids the manifest declares. */
-  capabilities: string[];
+  /** Capability ids the manifest declares it provides. */
+  providedCapabilities: string[];
   /** Permissions the manifest declares. */
   permissions: string[];
   /** The file this plugin's settings live in, `config/<configName>.json`, which is the id unless the manifest renames it. */
@@ -35,7 +35,7 @@ export function deployedManifests(homeDir: string): DeployedManifest[] {
   try {
     return readDeployedManifests(pluginDir(homeDir)).loaded.map((plugin) => ({
       id: plugin.manifest.id,
-      capabilities: plugin.manifest.capabilities ?? [],
+      providedCapabilities: capabilitiesProvidedBy(plugin.manifest),
       permissions: plugin.manifest.permissions ?? [],
       configName: configNameFor(plugin.manifest),
       configDefaults: plugin.manifest.config?.defaults ?? null,
@@ -61,7 +61,7 @@ export function npmPackageManifest(entryPath: string): DeployedManifest | null {
     if (typeof manifest?.id !== "string" || !manifest.id) return null;
     return {
       id: manifest.id,
-      capabilities: manifest.capabilities ?? [],
+      providedCapabilities: capabilitiesProvidedBy(manifest),
       permissions: manifest.permissions ?? [],
       configName: configNameFor(manifest),
       configDefaults: manifest.config?.defaults ?? null,
@@ -73,9 +73,17 @@ export function npmPackageManifest(entryPath: string): DeployedManifest | null {
   }
 }
 
+/** The capability ids a manifest's `capabilities.provides` names; a flat list, the form before it, names none. */
+function capabilitiesProvidedBy(manifest: { capabilities?: unknown }): string[] {
+  const declared = manifest.capabilities;
+  if (typeof declared !== "object" || declared === null || Array.isArray(declared)) return [];
+  const provides = (declared as { provides?: unknown }).provides;
+  return Array.isArray(provides) ? provides.filter((id): id is string => typeof id === "string") : [];
+}
+
 interface CloneManifest {
   id: string;
-  capabilities: string[];
+  providedCapabilities: string[];
 }
 
 /**
@@ -92,8 +100,7 @@ function cloneManifest(repo: string, homeDir: string): CloneManifest | null {
   try {
     const raw = JSON.parse(readFileSync(join(reposDir(homeDir), repo, "plugin.json"), "utf-8")) as { id?: unknown; capabilities?: unknown };
     const id = typeof raw.id === "string" && raw.id ? raw.id : repo;
-    const capabilities = Array.isArray(raw.capabilities) ? raw.capabilities.filter((c): c is string => typeof c === "string") : [];
-    return { id, capabilities };
+    return { id, providedCapabilities: capabilitiesProvidedBy(raw) };
   } catch {
     return null;
   }
@@ -120,19 +127,19 @@ export function pluginIdFromClone(repo: string, homeDir: string): string {
  * deployed before sidecars existed (see `cloneManifest`).
  */
 export function ownerOfCapability(homeDir: string, capabilityId: string): string | null {
-  const deployed = deployedManifests(homeDir).find((plugin) => plugin.capabilities.includes(capabilityId));
+  const deployed = deployedManifests(homeDir).find((plugin) => plugin.providedCapabilities.includes(capabilityId));
   if (deployed) return deployed.id;
   for (const repo of listClones(homeDir)) {
     const manifest = cloneManifest(repo, homeDir);
-    if (manifest?.capabilities.includes(capabilityId)) return manifest.id;
+    if (manifest?.providedCapabilities.includes(capabilityId)) return manifest.id;
   }
   return null;
 }
 
 /** Whether one named plugin declares a capability in this home, checking its deployed sidecar and then its clone's own `plugin.json`. */
 export function pluginProvidesCapability(homeDir: string, pluginId: string, capabilityId: string): boolean {
-  if (deployedManifests(homeDir).some((plugin) => plugin.id === pluginId && plugin.capabilities.includes(capabilityId))) return true;
-  return cloneManifest(pluginId, homeDir)?.capabilities.includes(capabilityId) ?? false;
+  if (deployedManifests(homeDir).some((plugin) => plugin.id === pluginId && plugin.providedCapabilities.includes(capabilityId))) return true;
+  return cloneManifest(pluginId, homeDir)?.providedCapabilities.includes(capabilityId) ?? false;
 }
 
 /** Whether a plugin is deployed in this home at all, whatever a home's plugin list says. */

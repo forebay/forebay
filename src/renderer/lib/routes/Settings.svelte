@@ -80,7 +80,7 @@
   // Whichever plugin manages this home's plugins owns the automatic-update settings, so the row
   // is found by what it PROVIDES. Forebay renders a screen for a capability, never for a plugin.
   function managerSchemaFor(homeId: string): PluginConfigSchema | null {
-    return (schemasByHome[homeId] ?? []).find((s) => s.capabilities?.includes(PLUGIN_MANAGEMENT)) ?? null;
+    return (schemasByHome[homeId] ?? []).find((s) => s.providedCapabilities?.includes(PLUGIN_MANAGEMENT)) ?? null;
   }
 
   async function handleThemeChange(next: ThemeSetting): Promise<void> {

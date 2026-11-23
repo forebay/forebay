@@ -89,7 +89,7 @@ describe.each(["claude", "opencode"])("installing the plugin manager into the %s
     // without importing it, so a home without one is invisible to every manifest-driven surface.
     const sidecarPath = join(pluginDir(home.dir), `${manager.id}.json`);
     expect(existsSync(sidecarPath), "manifest sidecar written").toBe(true);
-    const sidecar = JSON.parse(readFileSync(sidecarPath, "utf8")) as { id: string; api: number; capabilities?: string[] };
+    const sidecar = JSON.parse(readFileSync(sidecarPath, "utf8")) as { id: string; api: number };
     expect(sidecar.id, "sidecar names the deployed plugin").toBe(manager.id);
     expect(typeof sidecar.api, "sidecar declares an api floor").toBe("number");
 

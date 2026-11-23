@@ -123,7 +123,7 @@ describe("loadInstalledProxyDefs", () => {
   it("selects a proxy whose front-door capability comes only from the clone's own manifest, with no deployed sidecar", async () => {
     tempDir = mkdtempSync(join(tmpdir(), "proxy-plugins-"));
     seedStore(tempDir, ["gateway"]);
-    writeFileSync(join(tempDir, "repos", "gateway", "plugin.json"), JSON.stringify({ id: "gateway", capabilities: ["front-door"] }));
+    writeFileSync(join(tempDir, "repos", "gateway", "plugin.json"), JSON.stringify({ id: "gateway", capabilities: { provides: ["front-door"] } }));
     const defs = await loadInstalledProxyDefs(tempDir, {
       importFn: async () => ({ proxyDef: { app: "claude", label: "Claude Code", profile: () => ({}) } }),
       listPlugins: listed(["gateway"]),

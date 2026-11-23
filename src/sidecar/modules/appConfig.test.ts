@@ -31,7 +31,7 @@ function listedFromSeed(dir: string) {
 }
 
 function manifestOf(id: string, configDefaults: Record<string, unknown> | null, configName = id) {
-  return { id, capabilities: [], permissions: [], configName, configDefaults, dataPaths: [], entryPath: null };
+  return { id, providedCapabilities: [], permissions: [], configName, configDefaults, dataPaths: [], entryPath: null };
 }
 
 
@@ -48,7 +48,7 @@ describe("appConfig sidecar module", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error("unreachable");
     expect(result.data).toEqual([
-      { plugin: "plugin-a", defaults: { logging: true }, current: {}, capabilities: [], layout: { sections: [], fields: [], actions: [] } },
+      { plugin: "plugin-a", defaults: { logging: true }, current: {}, providedCapabilities: [], layout: { sections: [], fields: [], actions: [] } },
     ]);
   });
 
@@ -447,7 +447,7 @@ describe("what each schema declares it provides", () => {
   it("carries the deployed manifest's capabilities, so a surface finds a plugin by what it does", async () => {
     const { dir, home } = makeHome("claude", "Claude Code");
     writeFileSync(join(dir, "plugin", "manager.js"), "// bundle placeholder", "utf8");
-    writeFileSync(join(dir, "plugin", "manager.json"), JSON.stringify({ id: "manager", api: 1, entry: "dist/plugin.js", capabilities: ["plugin-management", "settings"] }));
+    writeFileSync(join(dir, "plugin", "manager.json"), JSON.stringify({ id: "manager", api: 1, entry: "dist/plugin.js", capabilities: { provides: ["plugin-management", "settings"], consumes: ["provider"] } }));
     writeFileSync(join(dir, "plugin", "other.js"), "// bundle placeholder", "utf8");
     seedPlugins(dir, [
       { name: "manager", url: "https://github.com/forebay/manager", enabled: true },
@@ -457,16 +457,16 @@ describe("what each schema declares it provides", () => {
     const { configSchemas } = await import("./appConfig.js");
     const result = await configSchemas("claude", { homes: [home], settingsProviders: async () => [],
       manifests: async () => [
-        { id: "manager", capabilities: ["plugin-management", "settings"], permissions: [], configName: "manager", configDefaults: {}, dataPaths: [], entryPath: null },
+        { id: "manager", providedCapabilities: ["plugin-management", "settings"], permissions: [], configName: "manager", configDefaults: {}, dataPaths: [], entryPath: null },
         manifestOf("other", {}),
       ] });
 
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error("unreachable");
-    expect(result.data.find((s) => s.plugin === "manager")!.capabilities).toEqual(["plugin-management", "settings"]);
+    expect(result.data.find((s) => s.plugin === "manager")!.providedCapabilities).toEqual(["plugin-management", "settings"]);
     // A plugin with no deployed manifest declares nothing, which reads as providing nothing rather
     // than as unknown: a surface selecting by capability must not match it.
-    expect(result.data.find((s) => s.plugin === "other")!.capabilities).toEqual([]);
+    expect(result.data.find((s) => s.plugin === "other")!.providedCapabilities).toEqual([]);
   });
 });
 
@@ -518,7 +518,7 @@ describe("engine-contributed settings", () => {
 
   it("writes an engine's setting even though it is not a plugins.json entry", async () => {
     const { dir, home } = makeHome("forebay", "Forebay");
-    writeFileSync(join(dir, "plugin", "plugin-updater.json"), JSON.stringify({ id: "plugin-updater", api: 1, entry: "dist/index.js", capabilities: ["plugin-management"] }));
+    writeFileSync(join(dir, "plugin", "plugin-updater.json"), JSON.stringify({ id: "plugin-updater", api: 1, entry: "dist/index.js" }));
 
     const { configWrite } = await import("./appConfig.js");
     const result = await configWrite("forebay", "plugin-updater", "auto_update_mode", "check", { homes: [home], listPlugins: listedFromSeed(home.dir) });
@@ -532,7 +532,7 @@ describe("engine-contributed settings", () => {
   // without rewriting its siblings.
   it("writes one nested trigger and reads the whole object back", async () => {
     const { dir, home } = makeHome("forebay", "Forebay");
-    writeFileSync(join(dir, "plugin", "plugin-updater.json"), JSON.stringify({ id: "plugin-updater", api: 1, entry: "dist/index.js", capabilities: ["plugin-management"] }));
+    writeFileSync(join(dir, "plugin", "plugin-updater.json"), JSON.stringify({ id: "plugin-updater", api: 1, entry: "dist/index.js" }));
     writeFileSync(join(dir, "config", "plugin-updater.json"), JSON.stringify({ auto_update_triggers: { loader: true, app: true, forebay: true } }), "utf8");
 
     writeFileSync(join(dir, "plugin", "plugin-updater.js"), "// bundle placeholder", "utf8");
@@ -566,7 +566,7 @@ describe("configWrite accepts a plugin the home deployed but never listed", () =
   it("writes for a plugin present as a sidecar and absent from the plugin list", async () => {
     const home = mkdtempSync(join(tmpdir(), "forebay-cw-"));
     mkdirSync(join(home, "plugin"), { recursive: true });
-    writeFileSync(join(home, "plugin", "engine.json"), JSON.stringify({ id: "engine", api: 1, entry: "dist/index.js", capabilities: [] }));
+    writeFileSync(join(home, "plugin", "engine.json"), JSON.stringify({ id: "engine", api: 1, entry: "dist/index.js" }));
     writeFileSync(join(home, "plugin", "engine.js"), "export default {};");
     const homes = [{ id: "forebay", label: "Forebay", dir: home, present: true, managesPlugins: true }];
     const { configWrite } = await import("./appConfig.js");
